@@ -27,7 +27,7 @@ class StorePostRequest extends FormRequest
             'title' => ['required', 'string', 'max:200'],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
             'excerpt' => ['nullable', 'string', 'max:400'],
-            'content' => ['required', 'string'],
+            'content' => ['required', 'string', 'max:50000'],
             'status' => ['required', 'string', Rule::in(['draft', 'published'])],
         ];
     }

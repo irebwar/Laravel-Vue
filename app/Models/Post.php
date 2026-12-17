@@ -59,10 +59,15 @@ class Post extends Model
     {
         return $query
             ->when($filters['search'] ?? null, function (Builder $builder, string $search): void {
-                $builder->where(function (Builder $nested) use ($search): void {
-                    $nested->where('title', 'like', "%{$search}%")
-                        ->orWhere('excerpt', 'like', "%{$search}%")
-                        ->orWhere('content', 'like', "%{$search}%");
+                $escaped = addcslashes(trim($search), '%_\\');
+                if ($escaped === '') {
+                    return;
+                }
+
+                $builder->where(function (Builder $nested) use ($escaped): void {
+                    $nested->where('title', 'like', "%{$escaped}%")
+                        ->orWhere('excerpt', 'like', "%{$escaped}%")
+                        ->orWhere('content', 'like', "%{$escaped}%");
                 });
             })
             ->when($filters['category'] ?? null, function (Builder $builder, string $categorySlug): void {

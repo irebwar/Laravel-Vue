@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\PublicPostIndexRequest;
 use App\Http\Resources\CategoryResource;
 use App\Http\Resources\PostResource;
 use App\Models\Category;
@@ -10,20 +11,23 @@ use App\Models\Post;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Cache;
 
 class PublicPostController extends Controller
 {
     /**
-     * List published posts with optional search and category filtering.
+     * List published posts with optional validated search and category filtering.
      */
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(PublicPostIndexRequest $request): AnonymousResourceCollection
     {
+        $validated = $request->validated();
+
         $posts = Post::query()
             ->published()
             ->with(['category', 'author:id,name'])
             ->filter([
-                'search' => $request->string('search')->toString() ?: null,
-                'category' => $request->string('category')->toString() ?: null,
+                'search' => isset($validated['search']) ? trim((string) $validated['search']) : null,
+                'category' => $validated['category'] ?? null,
             ])
             ->orderByDesc('published_at')
             ->orderByDesc('id')
@@ -33,16 +37,23 @@ class PublicPostController extends Controller
     }
 
     /**
-     * Show a single published post and increment its view counter.
+     * Show a single published post and increment its view counter with cooldown protection.
      */
-    public function show(Post $post): PostResource
+    public function show(Request $request, Post $post): PostResource
     {
         if ($post->status !== 'published') {
             abort(404);
         }
 
-        $post->increment('views');
-        $post->refresh()->load(['category', 'author:id,name']);
+        $fingerprint = hash('sha256', ($request->ip() ?? 'unknown').'|'.substr((string) $request->userAgent(), 0, 200));
+        $cooldownKey = "post_view:{$post->id}:{$fingerprint}";
+
+        if (Cache::add($cooldownKey, true, now()->addMinutes(30))) {
+            $post->increment('views');
+            $post->refresh();
+        }
+
+        $post->load(['category', 'author:id,name']);
 
         return new PostResource($post);
     }
