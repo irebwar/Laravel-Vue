@@ -9,6 +9,7 @@ use App\Http\Resources\CategoryResource;
 use App\Models\Category;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -19,6 +20,8 @@ class CategoryController extends Controller
      */
     public function index(): AnonymousResourceCollection
     {
+        Gate::authorize('viewAny', Category::class);
+
         $categories = Category::query()
             ->withCount('posts')
             ->orderBy('name')
@@ -32,6 +35,8 @@ class CategoryController extends Controller
      */
     public function store(StoreCategoryRequest $request): JsonResponse
     {
+        Gate::authorize('create', Category::class);
+
         $validated = $request->validated();
 
         $category = Category::query()->create([
@@ -53,6 +58,8 @@ class CategoryController extends Controller
      */
     public function update(UpdateCategoryRequest $request, Category $category): CategoryResource
     {
+        Gate::authorize('update', $category);
+
         $validated = $request->validated();
 
         $slug = $category->name !== $validated['name']
@@ -76,6 +83,8 @@ class CategoryController extends Controller
      */
     public function destroy(Category $category): JsonResponse
     {
+        Gate::authorize('delete', $category);
+
         $category->delete();
 
         return response()->json([

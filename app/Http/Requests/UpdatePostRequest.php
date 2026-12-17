@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Post;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -13,7 +14,10 @@ class UpdatePostRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return (bool) $this->user()?->is_admin;
+        /** @var Post|null $post */
+        $post = $this->route('post');
+
+        return $post !== null && (bool) $this->user()?->can('update', $post);
     }
 
     /**

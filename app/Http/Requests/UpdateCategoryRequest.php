@@ -14,7 +14,10 @@ class UpdateCategoryRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return (bool) $this->user()?->is_admin;
+        /** @var Category|null $category */
+        $category = $this->route('category');
+
+        return $category !== null && (bool) $this->user()?->can('update', $category);
     }
 
     /**

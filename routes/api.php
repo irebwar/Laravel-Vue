@@ -3,9 +3,10 @@
 use App\Http\Controllers\Api\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\Admin\PostController as AdminPostController;
+use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\PublicPostController;
-use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\EnsureUserCanAccessPanel;
 use Illuminate\Support\Facades\Route;
 
 // Public content endpoints
@@ -26,9 +27,9 @@ Route::prefix('auth')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.auth.logout');
 });
 
-// Protected admin dashboard endpoints
+// Protected management endpoints (Admin & Editor; fine-grained via Policies)
 Route::prefix('admin')
-    ->middleware(['auth', 'throttle:admin-api', EnsureUserIsAdmin::class])
+    ->middleware(['auth', 'throttle:admin-api', EnsureUserCanAccessPanel::class])
     ->group(function (): void {
         Route::get('/stats', AdminDashboardController::class)->name('api.admin.stats');
 
@@ -39,4 +40,8 @@ Route::prefix('admin')
         Route::apiResource('categories', AdminCategoryController::class)
             ->except(['show'])
             ->names('api.admin.categories');
+
+        Route::get('/users', [AdminUserController::class, 'index'])->name('api.admin.users.index');
+        Route::patch('/users/{user}/role', [AdminUserController::class, 'updateRole'])->name('api.admin.users.update-role');
+        Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('api.admin.users.destroy');
     });

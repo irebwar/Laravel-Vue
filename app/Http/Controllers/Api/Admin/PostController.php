@@ -10,6 +10,7 @@ use App\Models\Post;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -20,6 +21,8 @@ class PostController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
+        Gate::authorize('viewAny', Post::class);
+
         $posts = Post::query()
             ->with(['category', 'author:id,name'])
             ->filter([
@@ -38,6 +41,8 @@ class PostController extends Controller
      */
     public function store(StorePostRequest $request): JsonResponse
     {
+        Gate::authorize('create', Post::class);
+
         $validated = $request->validated();
 
         $post = Post::query()->create([
@@ -63,6 +68,8 @@ class PostController extends Controller
      */
     public function update(UpdatePostRequest $request, Post $post): PostResource
     {
+        Gate::authorize('update', $post);
+
         $validated = $request->validated();
 
         $slug = $post->title !== $validated['title']
@@ -93,6 +100,8 @@ class PostController extends Controller
      */
     public function destroy(Post $post): JsonResponse
     {
+        Gate::authorize('delete', $post);
+
         $post->delete();
 
         return response()->json([

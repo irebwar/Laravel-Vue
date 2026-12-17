@@ -6,18 +6,18 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-class EnsureUserIsAdmin
+class EnsureUserCanAccessPanel
 {
     /**
-     * Handle an incoming request.
+     * Ensure the authenticated user has an editorial or administrator role.
      *
      * @param  Closure(Request): Response  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user() || ! $request->user()->is_admin) {
+        if (! $request->user() || ! $request->user()->canAccessPanel()) {
             return response()->json([
-                'message' => 'Administrator access is required.',
+                'message' => 'Editorial or administrator access is required.',
             ], Response::HTTP_FORBIDDEN);
         }
 

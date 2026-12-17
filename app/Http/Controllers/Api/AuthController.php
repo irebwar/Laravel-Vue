@@ -24,7 +24,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Authenticate an administrator into a stateful session.
+     * Authenticate an administrator or editor into a stateful session.
      */
     public function login(Request $request): JsonResponse
     {
@@ -44,13 +44,13 @@ class AuthController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->is_admin) {
+        if (! $user->canAccessPanel()) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             return response()->json([
-                'message' => 'This account does not have administrator privileges.',
+                'message' => 'This account does not have dashboard access privileges.',
             ], Response::HTTP_FORBIDDEN);
         }
 
@@ -77,7 +77,7 @@ class AuthController extends Controller
     /**
      * Format safe user attributes for JSON responses.
      *
-     * @return array{id: int, name: string, email: string, is_admin: bool}
+     * @return array{id: int, name: string, email: string, role: string, role_label: string, is_admin: bool, can_access_panel: bool}
      */
     private function formatUser(User $user): array
     {
@@ -85,7 +85,10 @@ class AuthController extends Controller
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
-            'is_admin' => $user->is_admin,
+            'role' => $user->role->value,
+            'role_label' => $user->role->label(),
+            'is_admin' => $user->isAdmin(),
+            'can_access_panel' => $user->canAccessPanel(),
         ];
     }
 }
