@@ -11,7 +11,19 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property string $password
+ * @property bool $is_admin
+ * @property UserRole $role
+ * @property Carbon|null $email_verified_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 #[Fillable(['name', 'email', 'password', 'is_admin', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -25,7 +37,9 @@ class User extends Authenticatable
     protected static function booted(): void
     {
         static::saving(function (self $user): void {
-            if ($user->role === null) {
+            $rawAttributes = $user->getAttributes();
+
+            if (! array_key_exists('role', $rawAttributes) || $rawAttributes['role'] === null) {
                 $user->role = $user->is_admin ? UserRole::Admin : UserRole::Viewer;
             }
 
@@ -52,7 +66,7 @@ class User extends Authenticatable
      */
     public function isAdmin(): bool
     {
-        return $this->role === UserRole::Admin || (bool) $this->is_admin;
+        return $this->role === UserRole::Admin || $this->is_admin;
     }
 
     /**
@@ -72,7 +86,7 @@ class User extends Authenticatable
             return true;
         }
 
-        return $this->role instanceof UserRole && $this->role->canAccessPanel();
+        return $this->role->canAccessPanel();
     }
 
     /**

@@ -24,7 +24,7 @@ class AuditLogger
         ?Request $request = null,
     ): AuditLog {
         $req = $request ?? request();
-        $resolvedActor = $actor ?? ($req instanceof Request ? $req->user() : null);
+        $resolvedActor = $actor ?? $req->user();
 
         return AuditLog::query()->create([
             'user_id' => $resolvedActor?->id,
@@ -33,8 +33,8 @@ class AuditLogger
             'auditable_id' => $auditable->getKey(),
             'old_values' => $oldValues,
             'new_values' => $newValues,
-            'ip_address' => $req instanceof Request ? $req->ip() : null,
-            'user_agent' => $req instanceof Request ? substr((string) $req->userAgent(), 0, 255) : null,
+            'ip_address' => $req->ip(),
+            'user_agent' => substr((string) $req->userAgent(), 0, 255),
             'created_at' => now(),
         ]);
     }

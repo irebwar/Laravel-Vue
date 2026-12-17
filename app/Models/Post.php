@@ -8,8 +8,23 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property int|null $category_id
+ * @property string $title
+ * @property string $slug
+ * @property string|null $excerpt
+ * @property string $content
+ * @property string $status
+ * @property int $views
+ * @property Carbon|null $published_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 #[Fillable([
     'user_id',
     'category_id',
@@ -28,6 +43,8 @@ class Post extends Model
 
     /**
      * Get the author of the post.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function author(): BelongsTo
     {
@@ -36,6 +53,8 @@ class Post extends Model
 
     /**
      * Get the category of the post.
+     *
+     * @return BelongsTo<Category, $this>
      */
     public function category(): BelongsTo
     {
@@ -44,6 +63,9 @@ class Post extends Model
 
     /**
      * Scope a query to only include published posts.
+     *
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
      */
     public function scopePublished(Builder $query): Builder
     {
@@ -53,7 +75,9 @@ class Post extends Model
     /**
      * Scope a query by search term, category slug, or status.
      *
+     * @param  Builder<Post>  $query
      * @param  array{search?: string|null, category?: string|null, status?: string|null}  $filters
+     * @return Builder<Post>
      */
     public function scopeFilter(Builder $query, array $filters): Builder
     {
