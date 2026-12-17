@@ -7,7 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateUserRoleRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -15,6 +17,8 @@ use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
+    public function __construct(private readonly AuditLogger $auditLogger) {}
+
     /**
      * List all user accounts with post counts.
      */
@@ -39,9 +43,10 @@ class UserController extends Controller
 
         $newRole = UserRole::from($request->validated('role'));
 
-        DB::transaction(function () use ($user, $newRole): void {
+        $oldRoleValue = DB::transaction(function () use ($user, $newRole): string {
             /** @var User $lockedUser */
             $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $previousRole = $lockedUser->role->value;
 
             if ($lockedUser->isAdmin() && $newRole !== UserRole::Admin) {
                 $otherAdminsCount = User::query()
@@ -59,9 +64,22 @@ class UserController extends Controller
 
             $lockedUser->role = $newRole;
             $lockedUser->save();
+
+            return $previousRole;
         });
 
         $user->refresh()->loadCount('posts');
+
+        if ($oldRoleValue !== $newRole->value) {
+            $this->auditLogger->log(
+                action: 'user.role_updated',
+                auditable: $user,
+                oldValues: ['email' => $user->email, 'role' => $oldRoleValue],
+                newValues: ['email' => $user->email, 'role' => $newRole->value],
+                actor: $request->user(),
+                request: $request,
+            );
+        }
 
         return new UserResource($user);
     }
@@ -69,11 +87,11 @@ class UserController extends Controller
     /**
      * Delete a user account while protecting self-deletion and the last administrator.
      */
-    public function destroy(User $user): JsonResponse
+    public function destroy(Request $request, User $user): JsonResponse
     {
         Gate::authorize('delete', $user);
 
-        DB::transaction(function () use ($user): void {
+        $snapshot = DB::transaction(function () use ($user): array {
             /** @var User $lockedUser */
             $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
 
@@ -91,8 +109,24 @@ class UserController extends Controller
                 }
             }
 
+            $data = [
+                'email' => $lockedUser->email,
+                'role' => $lockedUser->role->value,
+            ];
+
             $lockedUser->delete();
+
+            return $data;
         });
+
+        $this->auditLogger->log(
+            action: 'user.deleted',
+            auditable: $user,
+            oldValues: $snapshot,
+            newValues: null,
+            actor: $request->user(),
+            request: $request,
+        );
 
         return response()->json([
             'message' => 'User deleted successfully.',

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\AuditLogController as AdminAuditLogController;
 use App\Http\Controllers\Api\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\Admin\PostController as AdminPostController;
@@ -44,4 +45,6 @@ Route::prefix('admin')
         Route::get('/users', [AdminUserController::class, 'index'])->name('api.admin.users.index');
         Route::patch('/users/{user}/role', [AdminUserController::class, 'updateRole'])->name('api.admin.users.update-role');
         Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('api.admin.users.destroy');
+
+        Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])->name('api.admin.audit-logs.index');
     });

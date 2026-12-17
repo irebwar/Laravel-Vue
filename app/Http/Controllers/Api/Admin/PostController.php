@@ -7,6 +7,7 @@ use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\UpdatePostRequest;
 use App\Http\Resources\PostResource;
 use App\Models\Post;
+use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -16,6 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class PostController extends Controller
 {
+    public function __construct(private readonly AuditLogger $auditLogger) {}
+
     /**
      * List all posts for administration with filtering.
      */
@@ -56,6 +59,15 @@ class PostController extends Controller
             'published_at' => $validated['status'] === 'published' ? now() : null,
         ]);
 
+        $this->auditLogger->log(
+            action: 'post.created',
+            auditable: $post,
+            oldValues: null,
+            newValues: $this->snapshot($post),
+            actor: $request->user(),
+            request: $request,
+        );
+
         $post->load(['category', 'author:id,name']);
 
         return (new PostResource($post))
@@ -71,6 +83,8 @@ class PostController extends Controller
         Gate::authorize('update', $post);
 
         $validated = $request->validated();
+        $oldSnapshot = $this->snapshot($post);
+        $oldStatus = $post->status;
 
         $slug = $post->title !== $validated['title']
             ? Post::generateUniqueSlug($validated['title'], $post->id)
@@ -90,6 +104,17 @@ class PostController extends Controller
             'published_at' => $publishedAt,
         ]);
 
+        $action = $oldStatus !== $post->status ? 'post.status_changed' : 'post.updated';
+
+        $this->auditLogger->log(
+            action: $action,
+            auditable: $post,
+            oldValues: $oldSnapshot,
+            newValues: $this->snapshot($post),
+            actor: $request->user(),
+            request: $request,
+        );
+
         $post->load(['category', 'author:id,name']);
 
         return new PostResource($post);
@@ -98,9 +123,19 @@ class PostController extends Controller
     /**
      * Delete a post.
      */
-    public function destroy(Post $post): JsonResponse
+    public function destroy(Request $request, Post $post): JsonResponse
     {
         Gate::authorize('delete', $post);
+
+        $oldSnapshot = $this->snapshot($post);
+        $this->auditLogger->log(
+            action: 'post.deleted',
+            auditable: $post,
+            oldValues: $oldSnapshot,
+            newValues: null,
+            actor: $request->user(),
+            request: $request,
+        );
 
         $post->delete();
 
@@ -121,5 +156,20 @@ class PostController extends Controller
         }
 
         return Str::limit(strip_tags($content), 160);
+    }
+
+    /**
+     * Build a compact state snapshot for audit logs.
+     *
+     * @return array<string, mixed>
+     */
+    private function snapshot(Post $post): array
+    {
+        return [
+            'title' => $post->title,
+            'slug' => $post->slug,
+            'status' => $post->status,
+            'category_id' => $post->category_id,
+        ];
     }
 }

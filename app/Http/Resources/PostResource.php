@@ -26,6 +26,7 @@ class PostResource extends JsonResource
             'content' => $this->content,
             'status' => $this->status,
             'views' => $this->views,
+            'user_id' => $this->user_id,
             'category_id' => $this->category_id,
             'category' => new CategoryResource($this->whenLoaded('category')),
             'author' => $this->whenLoaded('author', fn () => [

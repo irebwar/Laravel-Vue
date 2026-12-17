@@ -7,7 +7,9 @@ use App\Http\Requests\StoreCategoryRequest;
 use App\Http\Requests\UpdateCategoryRequest;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
+use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -15,6 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CategoryController extends Controller
 {
+    public function __construct(private readonly AuditLogger $auditLogger) {}
+
     /**
      * List all categories with post counts.
      */
@@ -46,6 +50,15 @@ class CategoryController extends Controller
             'color' => $validated['color'] ?? '#4f46e5',
         ]);
 
+        $this->auditLogger->log(
+            action: 'category.created',
+            auditable: $category,
+            oldValues: null,
+            newValues: $this->snapshot($category),
+            actor: $request->user(),
+            request: $request,
+        );
+
         $category->loadCount('posts');
 
         return (new CategoryResource($category))
@@ -61,6 +74,7 @@ class CategoryController extends Controller
         Gate::authorize('update', $category);
 
         $validated = $request->validated();
+        $oldSnapshot = $this->snapshot($category);
 
         $slug = $category->name !== $validated['name']
             ? $this->generateUniqueSlug($validated['name'], $category->id)
@@ -73,6 +87,15 @@ class CategoryController extends Controller
             'color' => $validated['color'] ?? $category->color,
         ]);
 
+        $this->auditLogger->log(
+            action: 'category.updated',
+            auditable: $category,
+            oldValues: $oldSnapshot,
+            newValues: $this->snapshot($category),
+            actor: $request->user(),
+            request: $request,
+        );
+
         $category->loadCount('posts');
 
         return new CategoryResource($category);
@@ -81,9 +104,18 @@ class CategoryController extends Controller
     /**
      * Delete a category.
      */
-    public function destroy(Category $category): JsonResponse
+    public function destroy(Request $request, Category $category): JsonResponse
     {
         Gate::authorize('delete', $category);
+
+        $this->auditLogger->log(
+            action: 'category.deleted',
+            auditable: $category,
+            oldValues: $this->snapshot($category),
+            newValues: null,
+            actor: $request->user(),
+            request: $request,
+        );
 
         $category->delete();
 
@@ -112,5 +144,19 @@ class CategoryController extends Controller
         }
 
         return $slug;
+    }
+
+    /**
+     * Build a compact state snapshot for audit logs.
+     *
+     * @return array<string, mixed>
+     */
+    private function snapshot(Category $category): array
+    {
+        return [
+            'name' => $category->name,
+            'slug' => $category->slug,
+            'color' => $category->color,
+        ];
     }
 }

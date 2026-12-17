@@ -3,8 +3,14 @@ import { onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { ExternalLink, Pencil, Plus, Search, Trash2, X } from 'lucide-vue-next';
 import api from '@/services/api';
+import { useAuth } from '@/stores/auth';
 
 const route = useRoute();
+const { user, isAdmin } = useAuth();
+
+function canModify(post) {
+    return isAdmin.value || post.user_id === user.value?.id;
+}
 
 const posts = ref([]);
 const categories = ref([]);
@@ -241,6 +247,7 @@ onMounted(async () => {
                                         <ExternalLink class="h-4 w-4" />
                                     </router-link>
                                     <button
+                                        v-if="canModify(post)"
                                         type="button"
                                         title="Edit post"
                                         class="rounded-lg p-1.5 text-slate-500 transition hover:bg-indigo-50 hover:text-indigo-600"
@@ -249,6 +256,7 @@ onMounted(async () => {
                                         <Pencil class="h-4 w-4" />
                                     </button>
                                     <button
+                                        v-if="canModify(post)"
                                         type="button"
                                         title="Delete post"
                                         class="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"

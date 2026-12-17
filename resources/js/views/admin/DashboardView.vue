@@ -9,6 +9,9 @@ import {
     Plus,
 } from 'lucide-vue-next';
 import api from '@/services/api';
+import { useAuth } from '@/stores/auth';
+
+const { isAdmin } = useAuth();
 
 const stats = ref({
     total_posts: 0,
@@ -65,6 +68,7 @@ onMounted(async () => {
                     <span>New Post</span>
                 </router-link>
                 <router-link
+                    v-if="isAdmin"
                     :to="{ name: 'admin.categories' }"
                     class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
                 >

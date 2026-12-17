@@ -8,6 +8,8 @@ import AdminLoginView from '@/views/admin/AdminLoginView.vue';
 import DashboardView from '@/views/admin/DashboardView.vue';
 import PostsManagerView from '@/views/admin/PostsManagerView.vue';
 import CategoriesManagerView from '@/views/admin/CategoriesManagerView.vue';
+import UsersManagerView from '@/views/admin/UsersManagerView.vue';
+import AuditLogsView from '@/views/admin/AuditLogsView.vue';
 
 const routes = [
     {
@@ -32,18 +34,18 @@ const routes = [
         path: '/admin/login',
         name: 'admin.login',
         component: AdminLoginView,
-        meta: { title: 'Admin Login', guestOnly: true },
+        meta: { title: 'Panel Login', guestOnly: true },
     },
     {
         path: '/admin',
         component: AdminLayout,
-        meta: { requiresAdmin: true },
+        meta: { requiresPanel: true },
         children: [
             {
                 path: '',
                 name: 'admin.dashboard',
                 component: DashboardView,
-                meta: { title: 'Admin Dashboard' },
+                meta: { title: 'Dashboard' },
             },
             {
                 path: 'posts',
@@ -55,7 +57,19 @@ const routes = [
                 path: 'categories',
                 name: 'admin.categories',
                 component: CategoriesManagerView,
-                meta: { title: 'Manage Categories' },
+                meta: { title: 'Manage Categories', requiresAdminOnly: true },
+            },
+            {
+                path: 'users',
+                name: 'admin.users',
+                component: UsersManagerView,
+                meta: { title: 'Users & Roles', requiresAdminOnly: true },
+            },
+            {
+                path: 'audit-logs',
+                name: 'admin.audit-logs',
+                component: AuditLogsView,
+                meta: { title: 'Audit Logs', requiresAdminOnly: true },
             },
         ],
     },
@@ -77,14 +91,18 @@ router.beforeEach(async (to) => {
     const auth = useAuth();
     await auth.fetchUser();
 
-    if (to.meta.requiresAdmin && !auth.isAdmin.value) {
+    if (to.meta.requiresPanel && !auth.canAccessPanel.value) {
         return {
             name: 'admin.login',
             query: { redirect: to.fullPath },
         };
     }
 
-    if (to.meta.guestOnly && auth.isAdmin.value) {
+    if (to.meta.requiresAdminOnly && !auth.isAdmin.value) {
+        return { name: 'admin.dashboard' };
+    }
+
+    if (to.meta.guestOnly && auth.canAccessPanel.value) {
         return { name: 'admin.dashboard' };
     }
 

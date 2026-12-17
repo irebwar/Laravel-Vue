@@ -7,7 +7,8 @@ const loading = ref(false);
 
 export function useAuth() {
     const isAuthenticated = computed(() => Boolean(user.value));
-    const isAdmin = computed(() => Boolean(user.value?.is_admin));
+    const isAdmin = computed(() => Boolean(user.value?.is_admin || user.value?.role === 'admin'));
+    const canAccessPanel = computed(() => Boolean(user.value?.can_access_panel || isAdmin.value));
 
     async function fetchUser(force = false) {
         if (initialized.value && !force) {
@@ -48,6 +49,7 @@ export function useAuth() {
         loading,
         isAuthenticated,
         isAdmin,
+        canAccessPanel,
         fetchUser,
         login,
         logout,

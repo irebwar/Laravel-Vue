@@ -1,7 +1,8 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
+    Activity,
     ExternalLink,
     FileText,
     FolderKanban,
@@ -9,19 +10,31 @@ import {
     LogOut,
     Menu,
     ShieldCheck,
+    Users,
     X,
 } from 'lucide-vue-next';
 import { useAuth } from '@/stores/auth';
 
 const router = useRouter();
-const { user, logout } = useAuth();
+const { user, isAdmin, logout } = useAuth();
 const mobileOpen = ref(false);
 
-const navItems = [
-    { name: 'admin.dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { name: 'admin.posts', label: 'Posts', icon: FileText },
-    { name: 'admin.categories', label: 'Categories', icon: FolderKanban },
-];
+const navItems = computed(() => {
+    const items = [
+        { name: 'admin.dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        { name: 'admin.posts', label: 'Posts', icon: FileText },
+    ];
+
+    if (isAdmin.value) {
+        items.push(
+            { name: 'admin.categories', label: 'Categories', icon: FolderKanban },
+            { name: 'admin.users', label: 'Users & Roles', icon: Users },
+            { name: 'admin.audit-logs', label: 'Audit Logs', icon: Activity },
+        );
+    }
+
+    return items;
+});
 
 async function handleLogout() {
     await logout();
@@ -86,8 +99,13 @@ async function handleLogout() {
                     <div class="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-500/20 text-sm font-semibold text-indigo-300">
                         {{ user?.name?.charAt(0)?.toUpperCase() || 'A' }}
                     </div>
-                    <div class="min-w-0">
-                        <p class="truncate text-sm font-medium text-white">{{ user?.name }}</p>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="truncate text-sm font-medium text-white">{{ user?.name }}</p>
+                            <span class="rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-indigo-300">
+                                {{ user?.role || 'admin' }}
+                            </span>
+                        </div>
                         <p class="truncate text-xs text-slate-400">{{ user?.email }}</p>
                     </div>
                 </div>

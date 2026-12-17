@@ -2,7 +2,7 @@
 import { BookOpen, LayoutDashboard } from 'lucide-vue-next';
 import { useAuth } from '@/stores/auth';
 
-const { isAdmin } = useAuth();
+const { canAccessPanel } = useAuth();
 </script>
 
 <template>
@@ -24,11 +24,11 @@ const { isAdmin } = useAuth();
                         Public View
                     </router-link>
                     <router-link
-                        :to="isAdmin ? { name: 'admin.dashboard' } : { name: 'admin.login' }"
+                        :to="canAccessPanel ? { name: 'admin.dashboard' } : { name: 'admin.login' }"
                         class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-slate-800"
                     >
                         <LayoutDashboard class="h-4 w-4" />
-                        <span>{{ isAdmin ? 'Admin Dashboard' : 'Admin Login' }}</span>
+                        <span>{{ canAccessPanel ? 'Dashboard' : 'Admin Login' }}</span>
                     </router-link>
                 </nav>
             </div>
